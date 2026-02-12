@@ -1,0 +1,8 @@
+{
+  "name": "App Store Screenshot PNG Exporter",
+  "id": "app-store-screenshot-png-exporter",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "main": "code.js",
+  "ui": "ui.html"
+}

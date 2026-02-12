@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>App Store Screenshot PNG Exporter</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --panel: #f5f5f5;
+        --text: #1f1f1f;
+        --muted: #666666;
+        --border: #d9d9d9;
+        --accent: #0d99ff;
+        --danger: #d93025;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2c2c2c;
+          --panel: #383838;
+          --text: #f1f1f1;
+          --muted: #bbbbbb;
+          --border: #4c4c4c;
+          --accent: #4aa8ff;
+          --danger: #ff7a70;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 12px;
+        font: 12px/1.45 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 14px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+
+      .panel-title {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .row:last-child {
+        margin-bottom: 0;
+      }
+
+      .row.wrap {
+        flex-wrap: wrap;
+      }
+
+      label {
+        color: var(--text);
+      }
+
+      .label {
+        min-width: 100px;
+        color: var(--muted);
+      }
+
+      select,
+      input[type='text'],
+      input[type='number'] {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 6px 8px;
+        font: inherit;
+      }
+
+      input[type='color'] {
+        width: 36px;
+        height: 28px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+      }
+
+      input[type='checkbox'],
+      input[type='radio'] {
+        margin: 0;
+      }
+
+      .radio-stack {
+        display: grid;
+        gap: 6px;
+      }
+
+      .radio-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .radio-item input[type='number'] {
+        width: 110px;
+        flex: none;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .status {
+        min-height: 18px;
+        margin-bottom: 8px;
+        color: var(--muted);
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      .frames-list {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        max-height: 140px;
+        overflow: auto;
+      }
+
+      .frame-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .frame-row:last-child {
+        border-bottom: 0;
+      }
+
+      .frame-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .frame-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 230px;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+      }
+
+      button {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 7px 8px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .results {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        max-height: 120px;
+        overflow: auto;
+        padding: 6px 8px;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 16px;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>App Store Screenshot PNG Exporter</h1>
+
+    <div id="status" class="status">Ready.</div>
+
+    <section class="panel">
+      <h2 class="panel-title">Selected Frames</h2>
+      <div class="row" style="justify-content: space-between">
+        <span id="selectionSummary" class="small">No frames selected.</span>
+        <label class="small" style="display: flex; align-items: center; gap: 4px">
+          <input id="selectAllToggle" type="checkbox" />
+          Select all
+        </label>
+      </div>
+      <div id="framesList" class="frames-list"></div>
+      <div id="ignoredNotice" class="small muted" style="margin-top: 6px"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Dimensions & Resize Mode</h2>
+
+      <div class="row">
+        <label class="label" for="presetSelect">Preset</label>
+        <select id="presetSelect"></select>
+      </div>
+
+      <div class="row">
+        <label class="label" for="targetWidth">Custom width</label>
+        <input id="targetWidth" type="number" min="1" step="1" value="1290" />
+      </div>
+
+      <div class="row">
+        <label class="label" for="targetHeight">Custom height</label>
+        <input id="targetHeight" type="number" min="1" step="1" value="2796" />
+      </div>
+
+      <div class="radio-stack">
+        <label class="radio-item">
+          <input type="radio" name="resizeMode" value="height" checked />
+          Preserve ratio, set HEIGHT only
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="resizeMode" value="width" />
+          Preserve ratio, set WIDTH only
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="resizeMode" value="exact" />
+          Force exact WIDTH & HEIGHT
+        </label>
+      </div>
+
+      <div class="small" id="modeHint" style="margin-top: 6px"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Background & Export Scale</h2>
+
+      <div class="radio-stack" style="margin-bottom: 8px">
+        <label class="radio-item">
+          <input type="radio" name="backgroundMode" value="original" checked />
+          Keep original frame background
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="backgroundMode" value="transparent" />
+          Transparent PNG (remove frame fills)
+        </label>
+        <label class="radio-item wrap">
+          <input type="radio" name="backgroundMode" value="solid" />
+          Add solid background
+          <input id="backgroundColor" type="color" value="#ffffff" />
+        </label>
+      </div>
+
+      <div class="radio-stack">
+        <label class="radio-item">
+          <input type="radio" name="pixelMode" value="exact" checked />
+          Export at exact computed pixels
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="pixelMode" value="scaled" />
+          Multiply output size by
+          <select id="scaleMultiplier" style="width: 80px; flex: none">
+            <option value="1">1x</option>
+            <option value="2">2x</option>
+            <option value="3">3x</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Filename Suffix</h2>
+      <div class="row wrap">
+        <label style="display: flex; align-items: center; gap: 6px">
+          <input id="usePresetInSuffix" type="checkbox" checked />
+          Include preset label
+        </label>
+      </div>
+      <div class="row">
+        <label class="label" for="customSuffix">Custom suffix</label>
+        <input id="customSuffix" type="text" placeholder="e.g. marketing-v2" />
+      </div>
+      <div class="small muted">Filename format: &lt;FrameName&gt;__&lt;WxH&gt;__[suffix]__&lt;timestamp&gt;.png</div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Actions</h2>
+      <div class="actions">
+        <button id="refreshBtn">Refresh</button>
+        <button id="exportPngBtn" class="primary">Export PNGs</button>
+        <button id="exportZipBtn">Export ZIP</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Export Results</h2>
+      <div id="results" class="results"><span class="muted">No exports yet.</span></div>
+    </section>
+
+    <script>
+      const state = {
+        frames: [],
+        ignored: [],
+        presets: [],
+        selectedFrameIds: new Set(),
+        lastRequestedDeliveryMode: 'png',
+      };
+
+      const statusEl = document.getElementById('status');
+      const selectionSummaryEl = document.getElementById('selectionSummary');
+      const framesListEl = document.getElementById('framesList');
+      const ignoredNoticeEl = document.getElementById('ignoredNotice');
+      const resultsEl = document.getElementById('results');
+      const selectAllToggleEl = document.getElementById('selectAllToggle');
+
+      const presetSelectEl = document.getElementById('presetSelect');
+      const targetWidthEl = document.getElementById('targetWidth');
+      const targetHeightEl = document.getElementById('targetHeight');
+      const modeHintEl = document.getElementById('modeHint');
+
+      const backgroundColorEl = document.getElementById('backgroundColor');
+      const scaleMultiplierEl = document.getElementById('scaleMultiplier');
+
+      const usePresetInSuffixEl = document.getElementById('usePresetInSuffix');
+      const customSuffixEl = document.getElementById('customSuffix');
+
+      const refreshBtn = document.getElementById('refreshBtn');
+      const exportPngBtn = document.getElementById('exportPngBtn');
+      const exportZipBtn = document.getElementById('exportZipBtn');
+
+      const uiReady = Boolean(
+        statusEl &&
+          selectionSummaryEl &&
+          framesListEl &&
+          ignoredNoticeEl &&
+          resultsEl &&
+          selectAllToggleEl &&
+          presetSelectEl &&
+          targetWidthEl &&
+          targetHeightEl &&
+          modeHintEl &&
+          backgroundColorEl &&
+          scaleMultiplierEl &&
+          usePresetInSuffixEl &&
+          customSuffixEl &&
+          refreshBtn &&
+          exportPngBtn &&
+          exportZipBtn,
+      );
+
+      const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i += 1) {
+          let c = i;
+          for (let j = 0; j < 8; j += 1) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      if (!uiReady) {
+        const missing = [
+          ['status', statusEl],
+          ['selectionSummary', selectionSummaryEl],
+          ['framesList', framesListEl],
+          ['ignoredNotice', ignoredNoticeEl],
+          ['results', resultsEl],
+          ['selectAllToggle', selectAllToggleEl],
+          ['presetSelect', presetSelectEl],
+          ['targetWidth', targetWidthEl],
+          ['targetHeight', targetHeightEl],
+          ['modeHint', modeHintEl],
+          ['backgroundColor', backgroundColorEl],
+          ['scaleMultiplier', scaleMultiplierEl],
+          ['usePresetInSuffix', usePresetInSuffixEl],
+          ['customSuffix', customSuffixEl],
+          ['refreshBtn', refreshBtn],
+          ['exportPngBtn', exportPngBtn],
+          ['exportZipBtn', exportZipBtn],
+        ]
+          .filter((entry) => !entry[1])
+          .map((entry) => entry[0]);
+
+        console.error('Plugin UI failed to initialize. Missing elements:', missing.join(', '));
+      } else {
+        initialize();
+      }
+
+      function initialize() {
+        refreshBtn.addEventListener('click', refreshSelection);
+        exportPngBtn.addEventListener('click', () => requestExport('png'));
+        exportZipBtn.addEventListener('click', () => requestExport('zip'));
+
+        presetSelectEl.addEventListener('change', onPresetChanged);
+        selectAllToggleEl.addEventListener('change', onToggleSelectAll);
+
+        document.querySelectorAll('input[name="resizeMode"]').forEach((input) => {
+          input.addEventListener('change', renderModeHint);
+        });
+
+        document.querySelectorAll('input[name="pixelMode"]').forEach((input) => {
+          input.addEventListener('change', updateScaleDisabledState);
+        });
+
+        updateScaleDisabledState();
+        renderModeHint();
+        refreshSelection();
+      }
+
+      function refreshSelection() {
+        parent.postMessage({ pluginMessage: { type: 'REFRESH_SELECTION' } }, '*');
+      }
+
+      function requestExport(deliveryMode) {
+        if (!state.frames.length) {
+          setStatus('No frames selected. Select one or more FRAME nodes first.', true);
+          return;
+        }
+
+        const selectedFrameIds = Array.from(state.selectedFrameIds);
+        if (!selectedFrameIds.length) {
+          setStatus('Please tick at least one frame in the selection list.', true);
+          return;
+        }
+
+        const resizeMode = getCheckedValue('resizeMode');
+        const pixelMode = getCheckedValue('pixelMode');
+        const backgroundMode = getCheckedValue('backgroundMode');
+
+        const targetWidth = toPositiveInt(targetWidthEl.value);
+        const targetHeight = toPositiveInt(targetHeightEl.value);
+
+        if (resizeMode === 'width' && !targetWidth) {
+          setStatus('Width mode requires a valid target width.', true);
+          return;
+        }
+
+        if (resizeMode === 'height' && !targetHeight) {
+          setStatus('Height mode requires a valid target height.', true);
+          return;
+        }
+
+        if (resizeMode === 'exact' && (!targetWidth || !targetHeight)) {
+          setStatus('Exact mode requires both width and height.', true);
+          return;
+        }
+
+        const selectedPreset = state.presets.find((preset) => preset.id === presetSelectEl.value) || null;
+
+        const suffixParts = [];
+        if (usePresetInSuffixEl.checked && selectedPreset) {
+          suffixParts.push(selectedPreset.label);
+        }
+
+        if (customSuffixEl.value.trim()) {
+          suffixParts.push(customSuffixEl.value.trim());
+        }
+
+        const filenameSuffix = suffixParts.join('__');
+
+        const shouldZip = deliveryMode === 'zip' || selectedFrameIds.length > 1;
+        const effectiveDeliveryMode = shouldZip ? 'zip' : 'png';
+
+        const message = {
+          type: 'EXPORT_PNGS',
+          deliveryMode: effectiveDeliveryMode,
+          selectedFrameIds,
+          settings: {
+            resizeMode,
+            targetWidth,
+            targetHeight,
+            pixelMode,
+            scaleMultiplier: Number(scaleMultiplierEl.value) || 1,
+            backgroundMode,
+            backgroundHex: backgroundColorEl.value,
+            filenameSuffix,
+          },
+        };
+
+        state.lastRequestedDeliveryMode = effectiveDeliveryMode;
+        setStatus('Preparing export…');
+        parent.postMessage({ pluginMessage: message }, '*');
+      }
+
+      function onPresetChanged() {
+        if (!targetWidthEl || !targetHeightEl) {
+          setStatus('UI error: dimension inputs are unavailable.', true);
+          return;
+        }
+
+        const selectedPreset = state.presets.find((preset) => preset.id === presetSelectEl.value);
+        if (!selectedPreset) {
+          renderModeHint();
+          return;
+        }
+
+        targetWidthEl.value = String(selectedPreset.width);
+        targetHeightEl.value = String(selectedPreset.height);
+        renderModeHint();
+      }
+
+      function onToggleSelectAll() {
+        if (selectAllToggleEl.checked) {
+          state.selectedFrameIds = new Set(state.frames.map((frame) => frame.id));
+        } else {
+          state.selectedFrameIds = new Set();
+        }
+        renderFrameList();
+      }
+
+      function setStatus(message, isError = false) {
+        if (!statusEl) {
+          return;
+        }
+        statusEl.textContent = message;
+        statusEl.classList.toggle('error', isError);
+      }
+
+      function setResults(html) {
+        if (!resultsEl) {
+          return;
+        }
+        resultsEl.innerHTML = html;
+      }
+
+      function renderSelectionSummary() {
+        const totalFrames = state.frames.length;
+        const selectedCount = state.selectedFrameIds.size;
+
+        if (totalFrames === 0) {
+          selectionSummaryEl.textContent = 'No frames selected.';
+        } else {
+          selectionSummaryEl.textContent = `${selectedCount}/${totalFrames} frame${totalFrames === 1 ? '' : 's'} selected`;
+        }
+
+        if (!state.ignored.length) {
+          ignoredNoticeEl.textContent = '';
+        } else {
+          const preview = state.ignored.slice(0, 4).map((node) => `${node.name} (${node.type})`).join(', ');
+          const remainder = state.ignored.length > 4 ? ` +${state.ignored.length - 4} more` : '';
+          ignoredNoticeEl.textContent = `Ignored non-FRAME nodes: ${preview}${remainder}`;
+        }
+
+        selectAllToggleEl.checked = totalFrames > 0 && selectedCount === totalFrames;
+      }
+
+      function renderFrameList() {
+        if (!state.frames.length) {
+          framesListEl.innerHTML = '<div class="frame-row muted">No FRAME nodes in current selection.</div>';
+          renderSelectionSummary();
+          return;
+        }
+
+        const rows = state.frames
+          .map((frame) => {
+            const checked = state.selectedFrameIds.has(frame.id) ? 'checked' : '';
+            return `
+              <label class="frame-row">
+                <span class="frame-meta">
+                  <input data-frame-id="${escapeHtml(frame.id)}" type="checkbox" ${checked} />
+                  <span class="frame-name" title="${escapeHtml(frame.name)}">${escapeHtml(frame.name)}</span>
+                </span>
+                <span class="small">${frame.width}×${frame.height}</span>
+              </label>
+            `;
+          })
+          .join('');
+
+        framesListEl.innerHTML = rows;
+
+        framesListEl.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+          checkbox.addEventListener('change', (event) => {
+            const frameId = event.target.getAttribute('data-frame-id');
+            if (!frameId) {
+              return;
+            }
+
+            if (event.target.checked) {
+              state.selectedFrameIds.add(frameId);
+            } else {
+              state.selectedFrameIds.delete(frameId);
+            }
+
+            renderSelectionSummary();
+          });
+        });
+
+        renderSelectionSummary();
+      }
+
+      function renderPresetOptions() {
+        const options = ['<option value="">Custom size</option>'];
+
+        const byDevice = state.presets.reduce((grouped, preset) => {
+          if (!grouped[preset.deviceCategory]) {
+            grouped[preset.deviceCategory] = [];
+          }
+          grouped[preset.deviceCategory].push(preset);
+          return grouped;
+        }, {});
+
+        Object.keys(byDevice).forEach((deviceCategory) => {
+          options.push(`<optgroup label="${escapeHtml(deviceCategory)}">`);
+          byDevice[deviceCategory].forEach((preset) => {
+            options.push(
+              `<option value="${escapeHtml(preset.id)}">${escapeHtml(preset.label)} (${preset.width}×${preset.height})</option>`,
+            );
+          });
+          options.push('</optgroup>');
+        });
+
+        presetSelectEl.innerHTML = options.join('');
+      }
+
+      function renderModeHint() {
+        const resizeMode = getCheckedValue('resizeMode');
+        if (resizeMode === 'height') {
+          modeHintEl.textContent =
+            'Height mode: plugin scales a temporary frame to target height, auto-computes width, then exports.';
+        } else if (resizeMode === 'width') {
+          modeHintEl.textContent =
+            'Width mode: plugin scales a temporary frame to target width, auto-computes height, then exports.';
+        } else {
+          modeHintEl.textContent =
+            'Exact mode: plugin resizes a temporary frame clone to exact width/height, exports, then deletes clone.';
+        }
+      }
+
+      function updateScaleDisabledState() {
+        const pixelMode = getCheckedValue('pixelMode');
+        scaleMultiplierEl.disabled = pixelMode !== 'scaled';
+      }
+
+      function getCheckedValue(groupName) {
+        const checked = document.querySelector(`input[name="${groupName}"]:checked`);
+        return checked ? checked.value : null;
+      }
+
+      function toPositiveInt(value) {
+        const parsed = Number.parseInt(String(value), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function toUint8Array(input) {
+        if (input instanceof Uint8Array) {
+          return input;
+        }
+
+        if (Array.isArray(input)) {
+          return new Uint8Array(input);
+        }
+
+        if (input && input.buffer instanceof ArrayBuffer) {
+          const byteOffset = Number(input.byteOffset) || 0;
+          const byteLength = Number(input.byteLength) || input.buffer.byteLength;
+          return new Uint8Array(input.buffer, byteOffset, byteLength);
+        }
+
+        return new Uint8Array();
+      }
+
+      function downloadPngFile(file) {
+        const bytes = toUint8Array(file.bytes);
+        const blob = new Blob([bytes], { type: 'image/png' });
+        triggerDownload(blob, file.filename);
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i += 1) {
+          crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function getDosDateTime(date) {
+        const year = Math.max(1980, date.getFullYear());
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const hours = date.getHours();
+        const minutes = date.getMinutes();
+        const seconds = Math.floor(date.getSeconds() / 2);
+
+        const dosTime = (hours << 11) | (minutes << 5) | seconds;
+        const dosDate = ((year - 1980) << 9) | (month << 5) | day;
+
+        return { dosTime, dosDate };
+      }
+
+      function concatBytes(chunks) {
+        const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+        const merged = new Uint8Array(totalLength);
+        let offset = 0;
+
+        chunks.forEach((chunk) => {
+          merged.set(chunk, offset);
+          offset += chunk.length;
+        });
+
+        return merged;
+      }
+
+      function createZipBlob(files) {
+        const encoder = new TextEncoder();
+        const localFileChunks = [];
+        const centralDirectoryChunks = [];
+
+        let runningOffset = 0;
+
+        files.forEach((file) => {
+          const fileNameBytes = encoder.encode(file.filename);
+          const fileData = toUint8Array(file.bytes);
+          const checksum = crc32(fileData);
+          const { dosTime, dosDate } = getDosDateTime(new Date());
+
+          const localHeader = new Uint8Array(30 + fileNameBytes.length);
+          const localView = new DataView(localHeader.buffer);
+
+          localView.setUint32(0, 0x04034b50, true);
+          localView.setUint16(4, 20, true);
+          localView.setUint16(6, 0, true);
+          localView.setUint16(8, 0, true);
+          localView.setUint16(10, dosTime, true);
+          localView.setUint16(12, dosDate, true);
+          localView.setUint32(14, checksum, true);
+          localView.setUint32(18, fileData.length, true);
+          localView.setUint32(22, fileData.length, true);
+          localView.setUint16(26, fileNameBytes.length, true);
+          localView.setUint16(28, 0, true);
+          localHeader.set(fileNameBytes, 30);
+
+          localFileChunks.push(localHeader, fileData);
+
+          const centralHeader = new Uint8Array(46 + fileNameBytes.length);
+          const centralView = new DataView(centralHeader.buffer);
+
+          centralView.setUint32(0, 0x02014b50, true);
+          centralView.setUint16(4, 20, true);
+          centralView.setUint16(6, 20, true);
+          centralView.setUint16(8, 0, true);
+          centralView.setUint16(10, 0, true);
+          centralView.setUint16(12, dosTime, true);
+          centralView.setUint16(14, dosDate, true);
+          centralView.setUint32(16, checksum, true);
+          centralView.setUint32(20, fileData.length, true);
+          centralView.setUint32(24, fileData.length, true);
+          centralView.setUint16(28, fileNameBytes.length, true);
+          centralView.setUint16(30, 0, true);
+          centralView.setUint16(32, 0, true);
+          centralView.setUint16(34, 0, true);
+          centralView.setUint16(36, 0, true);
+          centralView.setUint32(38, 0, true);
+          centralView.setUint32(42, runningOffset, true);
+          centralHeader.set(fileNameBytes, 46);
+
+          centralDirectoryChunks.push(centralHeader);
+
+          runningOffset += localHeader.length + fileData.length;
+        });
+
+        const centralDirectoryOffset = runningOffset;
+        const centralDirectoryData = concatBytes(centralDirectoryChunks);
+        const centralDirectorySize = centralDirectoryData.length;
+
+        const endOfCentralDirectory = new Uint8Array(22);
+        const eocdView = new DataView(endOfCentralDirectory.buffer);
+
+        eocdView.setUint32(0, 0x06054b50, true);
+        eocdView.setUint16(4, 0, true);
+        eocdView.setUint16(6, 0, true);
+        eocdView.setUint16(8, files.length, true);
+        eocdView.setUint16(10, files.length, true);
+        eocdView.setUint32(12, centralDirectorySize, true);
+        eocdView.setUint32(16, centralDirectoryOffset, true);
+        eocdView.setUint16(20, 0, true);
+
+        const zipBytes = concatBytes([...localFileChunks, centralDirectoryData, endOfCentralDirectory]);
+        return new Blob([zipBytes], { type: 'application/zip' });
+      }
+
+      function downloadAsZip(files) {
+        const zipBlob = createZipBlob(files);
+        const timestamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '');
+        triggerDownload(zipBlob, `figma_exports_${timestamp}.zip`);
+      }
+
+      function renderExportResult(files, failures) {
+        const exportedItems = files.map((file) => `<li>${escapeHtml(file.filename)}</li>`).join('');
+
+        const failureItems = failures.length
+          ? `<p class="small" style="margin:8px 0 4px;color:var(--danger)">Failed:</p>
+             <ul>${failures
+               .map((failure) => `<li>${escapeHtml(failure.frameName)} — ${escapeHtml(failure.message)}</li>`)
+               .join('')}</ul>`
+          : '';
+
+        const html = `<p style="margin:0 0 6px"><strong>Exported ${files.length} PNG${files.length === 1 ? '' : 's'}</strong></p>
+            <ul>${exportedItems}</ul>${failureItems}`;
+
+        setResults(html);
+      }
+
+      window.onmessage = (event) => {
+        if (!uiReady) {
+          return;
+        }
+
+        const message = event.data.pluginMessage;
+        if (!message || !message.type) {
+          return;
+        }
+
+        if (message.type === 'SELECTION_UPDATE') {
+          state.frames = Array.isArray(message.frames) ? message.frames : [];
+          state.ignored = Array.isArray(message.ignored) ? message.ignored : [];
+          state.presets = Array.isArray(message.presets) ? message.presets : [];
+
+          const validIds = new Set(state.frames.map((frame) => frame.id));
+          if (state.selectedFrameIds.size === 0) {
+            state.frames.forEach((frame) => state.selectedFrameIds.add(frame.id));
+          } else {
+            state.selectedFrameIds = new Set(
+              Array.from(state.selectedFrameIds).filter((frameId) => validIds.has(frameId)),
+            );
+            if (state.selectedFrameIds.size === 0 && state.frames.length) {
+              state.frames.forEach((frame) => state.selectedFrameIds.add(frame.id));
+            }
+          }
+
+          renderPresetOptions();
+          renderFrameList();
+          renderModeHint();
+
+          setStatus(
+            state.frames.length
+              ? `Detected ${state.frames.length} frame${state.frames.length === 1 ? '' : 's'} in selection.`
+              : 'No FRAME nodes in current selection.',
+            false,
+          );
+          return;
+        }
+
+        if (message.type === 'EXPORT_PROGRESS') {
+          setStatus(message.message || 'Exporting…', false);
+          return;
+        }
+
+        if (message.type === 'EXPORT_ERROR') {
+          setStatus(message.message || 'Export failed.', true);
+          return;
+        }
+
+        if (message.type === 'EXPORT_COMPLETE') {
+          const files = Array.isArray(message.files) ? message.files : [];
+          const failures = Array.isArray(message.failures) ? message.failures : [];
+
+          const shouldDownloadZip = state.lastRequestedDeliveryMode === 'zip' || files.length > 1;
+
+          if (shouldDownloadZip) {
+            downloadAsZip(files);
+          } else {
+            files.forEach(downloadPngFile);
+          }
+
+          renderExportResult(files, failures);
+          setStatus(message.summary || `Exported ${files.length} PNGs.`, false);
+        }
+      };
+    </script>
+  </body>
+</html>
